@@ -32,7 +32,7 @@
 
 ## 4. Final Winning Pipeline
 - **Blocking Strategy:** Memory-bounded Sparse Top-K Hashed TF-IDF. We used word unigrams on `business_name` + `business_address`, partitioned by country. Open-set handling allowed unseen countries (France) to match globally.
-- **Candidate Retrieval K:** K=200, generating 346M test pairs with `min_df=2` and `max_df=0.02`. This achieved 97.79% recall with an F0.5 ceiling of 0.992.
+- **Candidate Retrieval K:** K=200, generating 346M test pairs with `min_df=2` and `max_df=1.0` (verified in `artifacts/blocking/blocking_metadata.json`). This achieved 97.79% recall with an F0.5 ceiling of 0.992.
 - **Feature Engineering:** Pairwise similarities (Jaro-Winkler, edit distance, character n-gram cosine, numeric token overlap), plus critical retrieval-context features (`score_margin`, `is_best_s1`, `owner_gap`).
 - **ML Model:** A 3-model Stage 1 ensemble (`m1_r3`, `m1_r4`, `m1_r6`) acting as base predictors, fed into a Stage 2 Context Stacker Model (`m2_ens3shift.joblib`).
 - **Decision Layer:** Entity-level probability filtering with adaptive thresholding. Specifically tuned to aggressively drop uncorroborated tail candidates and lookalike distractors in dense clusters (size 4-7), explicitly preserving singletons.
@@ -53,6 +53,15 @@ If we had one more week, we would implement:
 1. **Multilingual Embeddings (LaBSE / IndicBERT):** Fine-tune a lightweight cross-lingual embedding model to map transliterated Hindi/Tamil strings directly to English counterparts, bypassing spelling-level noise entirely.
 2. **Graph-based Sub-clustering:** Run connected-components algorithms on the final predicted pair graph. If A matches B, and B matches C, but A and C are geographically incompatible, prune the weakest edge to enforce transitive consistency.
 3. **Strict Geocoding Simulation:** Extract structured postal codes and localized municipal names via NER to create a hard geographical block, zeroing out probabilities for businesses located in completely different cities despite having identical names.
+
+---
+
+## 7. Team Contributions
+Based on repository commit history across all branches (excluding large CSV validation ID dumps):
+
+- **Aayush (`aayxsh23`):** Built the production sparse TF-IDF blocking pipeline (`tfidf_blocking.py`, `run_d2_blocking.py`, BLK-018 through BLK-022 including the 48-way AWS fan-out), `candidate_record_stats.py`, and the v3 2-stage HistGB ensemble and evaluation scripts (`execution/v3_pipeline.py`, `src/entity_resolution/v3_match.py`, and unmerged `execution/v3_eval_rules.py` twin-drop filter).
+- **Ashank (`A5hank`):** Built the v2 pairwise feature engineering (43 features) and string normalization modules, plus v2 rule, logistic regression, and streaming matching models and frozen diagnostic scripts.
+- **Mudit Ranjan (`MuditRanjan000`):** Designed and froze the SHA-256-verified entity-level validation split (`441,365` Source-1 entities) and evaluation harness, wrote the baseline and submission/validation pipelines, AWS matcher fan-out wrappers, validation sweep/decision scripts (`execution/run_mudit_matcher.py`, `execution/advanced_decisions.py`), and postmortem documentation.
 
 ---
 
